@@ -9,13 +9,17 @@ use GuzzleHttp\Client;
 
 class Products
 {
-    protected string $token;
     private Client $client;
 
     public function __construct(string $url = '', string $apiToken = '')
     {
-        $this->token = $apiToken;
-        $this->client = new Client(['base_uri' => $url, 'headers' => ['Accept' => 'application/json']]);
+        $this->client = new Client([
+            'base_uri' => $url,
+            'headers' => [
+                'Accept' => 'application/json',
+                'Authorization' => 'Bearer ' . $apiToken,
+            ],
+        ]);
     }
 
     public function hasChannel(string $channel): bool
@@ -38,7 +42,7 @@ class Products
 
     public function getChannels(): object
     {
-        $action = "channels?api_token=" . $this->token;
+        $action = "channels";
         $response = $this->client->get($action);
         return $this->formatResponse($response);
     }
@@ -48,7 +52,7 @@ class Products
      */
     public function updateProduct(string $channel, object $product): bool
     {
-        $action = "channels/{$channel}/products/{$product->id_in_erp}?api_token=" . $this->token;
+        $action = "channels/{$channel}/products/" . $this->encodeId((string) $product->id_in_erp);
         $response = $this->client->put($action, ['json' => $product]);
 
         if ($response->getStatusCode() == 404) {
@@ -63,7 +67,7 @@ class Products
      */
     public function createProduct(string $channel, object $product): bool
     {
-        $action = "channels/{$channel}/products?api_token=" . $this->token;
+        $action = "channels/{$channel}/products";
         $this->client->post($action, ['json' => $product]);
         return true;
     }
@@ -79,7 +83,7 @@ class Products
         $offset = 0;
 
         while ($next) {
-            $action = "channels/{$channel}/products?api_token=" . $this->token . "&limit={$limit}&offset={$offset}";
+            $action = "channels/{$channel}/products?limit={$limit}&offset={$offset}";
             $response = $this->client->get($action);
             $response = $this->formatResponse($response);
             $next = false;
@@ -104,7 +108,7 @@ class Products
      */
     public function getProduct(string $channel, string $idInErp): object
     {
-        $action = "channels/{$channel}/products/$idInErp/?api_token=" . $this->token;
+        $action = "channels/{$channel}/products/" . $this->encodeId($idInErp) . "/";
         $response = $this->client->get($action);
         return $this->formatResponse($response);
     }
@@ -114,9 +118,14 @@ class Products
      */
     public function deleteProduct(string $id_in_erp, string $channel): bool
     {
-        $action = "channels/{$channel}/products/{$id_in_erp}?api_token=" . $this->token;
+        $action = "channels/{$channel}/products/" . $this->encodeId($id_in_erp);
         $this->client->delete($action);
         return true;
+    }
+
+    private function encodeId(string $idInErp): string
+    {
+        return str_replace(['#', '?'], ['%23', '%3F'], $idInErp);
     }
 
     private function formatResponse(ResponseInterface $response): object

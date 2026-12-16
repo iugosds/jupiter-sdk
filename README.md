@@ -56,7 +56,7 @@ Ejemplo:
 
 
 ## Autenticación por Bearer Token:
-Agregar un header con el nombre "Authentication" y el valor "Bearer {{api_token}}". Ejemplo:
+Agregar un header con el nombre "Authorization" y el valor "Bearer {{api_token}}". Ejemplo:
 
 Ejemplo llamado CURL:
 ```
